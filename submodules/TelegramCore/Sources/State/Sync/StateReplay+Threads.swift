@@ -18,7 +18,16 @@ extension ReplayContext {
             } else {
                 updatedIncomingThreadReadStates[peerAndThreadId] = readMaxId
             }
-            if let channel = transaction.getPeer(peerAndThreadId.peerId) as? TelegramChannel, case .group = channel.info, (channel.flags.contains(.isForum) || channel.flags.contains(.isMonoforum)) {
+            let peer = transaction.getPeer(peerAndThreadId.peerId)
+            let hasThreadReadState: Bool
+            if let channel = peer as? TelegramChannel, case .group = channel.info, (channel.flags.contains(.isForum) || channel.flags.contains(.isMonoforum)) {
+                hasThreadReadState = true
+            } else if let user = peer as? TelegramUser, let botInfo = user.botInfo, botInfo.flags.contains(.hasForum) {
+                hasThreadReadState = true
+            } else {
+                hasThreadReadState = false
+            }
+            if hasThreadReadState {
                 let threadId = peerAndThreadId.threadId
                 if var data = transaction.getMessageHistoryThreadInfo(peerId: peerAndThreadId.peerId, threadId: threadId)?.data.get(MessageHistoryThreadData.self) {
                     if readMaxId > data.maxIncomingReadId {
